@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RivermereRP - Loading</title>
+<!--
+  RivermereRP loading screen.
+  Host it (GitHub Pages), then in server.cfg:
+    sv_loadingurl "https://plumbob-development.github.io/loading.html"
+  Opened in a normal browser it plays a short demo, so you can see it.
+  Written in plain, old-style JavaScript so it also works in Garry's Mod's older built-in browser.
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: Roboto, "Segoe UI", Arial, sans-serif;
+    color: #1c1c1e;
+    background: #0b1530;
+    -webkit-user-select: none; user-select: none;
+    cursor: default;
+  }
+
+  /* ---------- the city at dusk ---------- */
+  #sky {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background: #0b1530;
+    background: -webkit-linear-gradient(top, #0b1530 0%, #1d3566 45%, #4f6fa8 72%, #f2a66b 100%);
+    background: linear-gradient(to bottom, #0b1530 0%, #1d3566 45%, #4f6fa8 72%, #f2a66b 100%);
+  }
+  .star {
+    position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 1px; opacity: 0.7;
+    -webkit-animation: twinkle 4s infinite ease-in-out; animation: twinkle 4s infinite ease-in-out;
+  }
+  @-webkit-keyframes twinkle { 0%,100% { opacity: 0.2; } 50% { opacity: 0.9; } }
+  @keyframes twinkle { 0%,100% { opacity: 0.2; } 50% { opacity: 0.9; } }
+
+  #sun {
+    position: absolute; left: 62%; bottom: 18%; width: 260px; height: 260px; margin-left: -130px;
+    border-radius: 50%;
+    background: -webkit-radial-gradient(center, circle, rgba(255,214,150,0.95) 0%, rgba(255,170,110,0.45) 35%, rgba(255,150,100,0) 70%);
+    background: radial-gradient(circle at center, rgba(255,214,150,0.95) 0%, rgba(255,170,110,0.45) 35%, rgba(255,150,100,0) 70%);
+  }
+  .cloud {
+    position: absolute; height: 46px; border-radius: 46px; background: rgba(255,255,255,0.10);
+    -webkit-animation: drift linear infinite; animation: drift linear infinite;
+  }
+  @-webkit-keyframes drift { from { -webkit-transform: translateX(-30vw); } to { -webkit-transform: translateX(130vw); } }
+  @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+
+  .skyline { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; }
+  .bldg { position: absolute; bottom: 0; }
+  .back .bldg { background: #26385f; }
+  .front .bldg { background: #101a33; }
+  .win { position: absolute; width: 4px; height: 6px; background: #ffd98a; opacity: 0.85; }
+  #water {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 9%;
+    background: -webkit-linear-gradient(top, #16274a, #0a1328);
+    background: linear-gradient(to bottom, #16274a, #0a1328);
+    border-top: 1px solid rgba(255,214,150,0.35);
+  }
+  #shade {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background: -webkit-linear-gradient(left, rgba(5,10,25,0.55) 0%, rgba(5,10,25,0.15) 55%, rgba(5,10,25,0) 100%);
+    background: linear-gradient(to right, rgba(5,10,25,0.55) 0%, rgba(5,10,25,0.15) 55%, rgba(5,10,25,0) 100%);
+  }
+
+  /* ---------- glass ---------- */
+  .glass {
+    position: absolute;
+    background: rgba(255,255,255,0.82);
+    border: 1px solid rgba(255,255,255,0.9);
+    border-radius: 22px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.9);
+  }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .glass {
+      background: rgba(255,255,255,0.74);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      backdrop-filter: blur(22px) saturate(160%);
+    }
+  }
+
+  #card { left: 7%; top: 50%; width: 520px; margin-top: -205px; padding: 34px 36px 30px; }
+  #logo {
+    float: left; width: 64px; height: 64px; border-radius: 16px; margin-right: 18px;
+    background: #007aff;
+    background: -webkit-linear-gradient(top, #3d9bff, #0062d6);
+    background: linear-gradient(to bottom, #3d9bff, #0062d6);
+    color: #fff; font-size: 36px; font-weight: 700; line-height: 64px; text-align: center;
+    box-shadow: 0 6px 18px rgba(0,122,255,0.45);
+  }
+  #name { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; line-height: 40px; margin-top: 2px; }
+  #tag { font-size: 15px; color: #5b5b66; margin-top: 2px; }
+  .clear { clear: both; }
+
+  #chips { margin-top: 22px; }
+  .chip {
+    display: inline-block; margin: 0 6px 6px 0; padding: 6px 12px; border-radius: 999px;
+    background: rgba(0,122,255,0.10); color: #0062d6; font-size: 13px; font-weight: 600;
+  }
+
+  #barwrap { margin-top: 22px; height: 10px; border-radius: 10px; background: rgba(60,60,67,0.14); overflow: hidden; position: relative; }
+  #bar {
+    height: 100%; width: 3%; border-radius: 10px; background: #007aff;
+    -webkit-transition: width 0.6s ease; transition: width 0.6s ease;
+    position: relative; overflow: hidden;
+  }
+  #bar:after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 120px; left: -120px;
+    background: -webkit-linear-gradient(left, rgba(255,255,255,0), rgba(255,255,255,0.55), rgba(255,255,255,0));
+    background: linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,0.55), rgba(255,255,255,0));
+    -webkit-animation: shine 1.6s infinite; animation: shine 1.6s infinite;
+  }
+  @-webkit-keyframes shine { from { left: -120px; } to { left: 100%; } }
+  @keyframes shine { from { left: -120px; } to { left: 100%; } }
+
+  #statusrow { margin-top: 12px; font-size: 15px; height: 20px; }
+  #status { float: left; font-weight: 600; }
+  #pct { float: right; color: #5b5b66; font-weight: 600; }
+  #file {
+    margin-top: 6px; font-size: 12px; color: #8a8a94; height: 16px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #first {
+    margin-top: 16px; font-size: 13px; color: #5b5b66; line-height: 18px;
+  }
+
+  #tipcard { left: 7%; bottom: 6%; width: 520px; padding: 18px 36px 18px; border-radius: 18px; }
+  #tiplabel { font-size: 12px; font-weight: 700; color: #007aff; letter-spacing: 1px; text-transform: uppercase; }
+  #tip {
+    margin-top: 6px; font-size: 16px; line-height: 22px; min-height: 44px;
+    -webkit-transition: opacity 0.4s ease; transition: opacity 0.4s ease;
+  }
+
+  #demo {
+    position: absolute; right: 18px; top: 14px; font-size: 12px; color: rgba(255,255,255,0.6); display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="sky"></div>
+<div id="sun"></div>
+<div id="stars"></div>
+<div id="clouds"></div>
+<div class="skyline back" id="back"></div>
+<div class="skyline front" id="front"></div>
+<div id="water"></div>
+<div id="shade"></div>
+
+<div class="glass" id="card">
+  <div id="logo">R</div>
+  <div id="name">RivermereRP</div>
+  <div id="tag">Welcome to Rivermere City</div>
+  <div class="clear"></div>
+
+  <div id="chips">
+    <span class="chip" id="chipmode">DarkRP</span>
+    <span class="chip" id="chipmap">rp_rivermere</span>
+    <span class="chip" id="chipslots">48 slots</span>
+  </div>
+
+  <div id="barwrap"><div id="bar"></div></div>
+  <div id="statusrow"><span id="status">Connecting to the city&hellip;</span><span id="pct"></span></div>
+  <div id="file"></div>
+  <div id="first">First time here? Your game downloads the map and the city's content from Steam once; after that, joining is quick.</div>
+</div>
+
+<div class="glass" id="tipcard">
+  <div id="tiplabel">Tip</div>
+  <div id="tip"></div>
+</div>
+
+<div id="demo">Preview: this is what players see while joining</div>
+
+<script>
+/* ======================= Edit these ======================= */
+var SERVER_NAME = "RivermereRP";     /* shown instead of the long hostname */
+var TAGLINE     = "Welcome to Rivermere City";
+var TIP_SECONDS = 7;
+var TIPS = [
+  "Hold <b>E</b> on an item to pick it up into your hands. <b>Right-click</b> to stow it.",
+  "Press <b>C</b> for your inventory. It's saved when you leave and kept when you die.",
+  "Open <b>F4 &rsaquo; Jobs</b> to clock in. Each shift is a short list of tasks, and you can clock out any time.",
+  "New in town? The <b>Welcome to Rivermere</b> tour pays you to learn your way around.",
+  "Every storage bank in the city opens <b>your own</b> storage, wherever you use it.",
+  "<b>Build mode</b> is in the C menu: you can't be hurt while building, but there's a cooldown before you can switch back on.",
+  "Money printers pay off over time, and make your base worth raiding. Lock it down.",
+  "Bigger heists unlock as you <b>level up</b>. Get a crew together.",
+  "Join a <b>crew</b> and climb the monthly season leaderboard.",
+  "Stepping away? Type <b>/afk</b>. After 10 idle minutes you're marked away anyway.",
+  "Prefer third person? It's a button in the <b>C menu</b>.",
+  "Don't hang around the sewers in the dark.",
+  "Some of Rivermere's residents hold a grudge. You'll know when you meet one."
+];
+/* ========================================================== */
+
+var $ = function (id) { return document.getElementById(id); };
+var gotDetails = false;
+var filesTotal = 0, filesNeeded = 0;
+var shown = 3;          /* percent on the bar, never goes backwards */
+var stageFloor = 3;
+
+function setBar(p) {
+  if (p < shown) return;
+  if (p > 100) p = 100;
+  shown = p;
+  $("bar").style.width = p + "%";
+  $("pct").innerHTML = Math.floor(p) + "%";
+}
+
+function cleanMap(m) {
+  return String(m || "").replace(/_t$/, "");
+}
+
+/* ---- Garry's Mod calls these ---- */
+function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode) {
+  gotDetails = true;
+  $("demo").style.display = "none";
+  $("name").innerHTML = SERVER_NAME || servername;
+  $("tag").innerHTML = TAGLINE;
+  if (mapname) $("chipmap").innerHTML = cleanMap(mapname);
+  if (maxplayers) $("chipslots").innerHTML = maxplayers + " slots";
+  if (gamemode) $("chipmode").innerHTML = (gamemode.toLowerCase() === "darkrp") ? "DarkRP" : gamemode;
+  setStatus("Joining the server");
+}
+
+function SetFilesTotal(total) {
+  filesTotal = total;
+  updateFiles();
+}
+
+function SetFilesNeeded(needed) {
+  filesNeeded = needed;
+  updateFiles();
+}
+
+function DownloadingFile(fileName) {
+  $("file").innerHTML = String(fileName).replace(/</g, "&lt;");
+}
+
+/* Status text comes from the game: workshop downloads, Lua, etc. Map it to stages. */
+var STAGES = [
+  ["retrieving",  6,  "Getting server info"],
+  ["workshop",   15,  "Downloading the city from Steam"],
+  ["mounting",   55,  "Unpacking content"],
+  ["download",   20,  "Downloading files"],
+  ["lua",        70,  "Loading the city's scripts"],
+  ["client info",82,  "Saying hello to the server"],
+  ["sending",    82,  "Saying hello to the server"],
+  ["parsing",    88,  "Reading the world"],
+  ["starting",   92,  "Almost there"],
+  ["precach",    94,  "Preparing models and sounds"],
+  ["complete",   60,  null]
+];
+
+function SetStatusChanged(status) {
+  var s = String(status || "");
+  var low = s.toLowerCase();
+  var label = s;
+  for (var i = 0; i < STAGES.length; i++) {
+    if (low.indexOf(STAGES[i][0]) !== -1) {
+      if (STAGES[i][1] > stageFloor) stageFloor = STAGES[i][1];
+      if (STAGES[i][2]) label = STAGES[i][2];
+      break;
+    }
+  }
+  setStatus(label);
+  setBar(stageFloor);
+}
+
+function setStatus(text) {
+  $("status").innerHTML = String(text).replace(/</g, "&lt;") + "&hellip;";
+}
+
+function updateFiles() {
+  if (filesTotal > 0) {
+    var done = filesTotal - filesNeeded;
+    /* file downloads fill the 20-70% part of the bar */
+    var p = 20 + (done / filesTotal) * 50;
+    if (p > stageFloor) stageFloor = p;
+    setBar(stageFloor);
+    if (filesNeeded > 0) setStatus("Downloading files (" + filesNeeded + " left)");
+  }
+}
+
+/* Creep the bar a little while we wait, so it never looks frozen */
+setInterval(function () {
+  var cap = stageFloor + 8;
+  if (shown < cap && shown < 97) setBar(shown + 0.25);
+}, 400);
+
+/* ---- tips ---- */
+var tipOrder = [];
+for (var t = 0; t < TIPS.length; t++) tipOrder.push(t);
+for (var k = tipOrder.length - 1; k > 0; k--) {
+  var j = Math.floor(Math.random() * (k + 1));
+  var tmp = tipOrder[k]; tipOrder[k] = tipOrder[j]; tipOrder[j] = tmp;
+}
+var tipIndex = 0;
+function nextTip() {
+  var el = $("tip");
+  el.style.opacity = 0;
+  setTimeout(function () {
+    el.innerHTML = TIPS[tipOrder[tipIndex % tipOrder.length]];
+    tipIndex++;
+    el.style.opacity = 1;
+  }, 400);
+}
+nextTip();
+setInterval(nextTip, TIP_SECONDS * 1000);
+
+/* ---- draw the city ---- */
+function rnd(a, b) { return a + Math.random() * (b - a); }
+
+function buildSkyline(id, minH, maxH, lit, count) {
+  var host = $(id);
+  var w = window.innerWidth || 1920;
+  var x = -20;
+  var html = "";
+  while (x < w + 20) {
+    var bw = rnd(40, 110);
+    var bh = rnd(minH, maxH);
+    html += '<div class="bldg" style="left:' + x + 'px;width:' + bw + 'px;height:' + bh + '%">';
+    /* windows */
+    var hostH = (window.innerHeight || 1080) * 0.6 * bh / 100;
+    for (var wy = 10; wy < hostH - 14; wy += 14) {
+      for (var wx = 6; wx < bw - 8; wx += 11) {
+        if (Math.random() < lit) {
+          html += '<div class="win" style="left:' + wx + 'px;top:' + wy + 'px;opacity:' + rnd(0.4, 0.95).toFixed(2) + '"></div>';
+        }
+      }
+    }
+    html += "</div>";
+    x += bw + rnd(-4, 6);
+  }
+  host.innerHTML = html;
+}
+
+function buildSky() {
+  var s = "", c = "";
+  for (var i = 0; i < 90; i++) {
+    s += '<div class="star" style="left:' + rnd(0, 100).toFixed(2) + '%;top:' + rnd(0, 40).toFixed(2) +
+         '%;-webkit-animation-delay:' + rnd(0, 4).toFixed(2) + 's;animation-delay:' + rnd(0, 4).toFixed(2) + 's"></div>';
+  }
+  for (var n = 0; n < 6; n++) {
+    var dur = rnd(70, 140).toFixed(0);
+    var delay = (-rnd(0, 140)).toFixed(0);
+    c += '<div class="cloud" style="top:' + rnd(8, 40).toFixed(1) + '%;width:' + rnd(160, 340).toFixed(0) +
+         'px;-webkit-animation-duration:' + dur + 's;animation-duration:' + dur + 's;-webkit-animation-delay:' +
+         delay + 's;animation-delay:' + delay + 's"></div>';
+  }
+  $("stars").innerHTML = s;
+  $("clouds").innerHTML = c;
+}
+
+buildSky();
+buildSkyline("back", 25, 65, 0.10);
+buildSkyline("front", 10, 40, 0.18);
+
+/* ---- preview in a normal browser: Garry's Mod never called GameDetails ---- */
+setTimeout(function () {
+  if (gotDetails) return;
+  $("demo").style.display = "block";
+  GameDetails("RivermereRP | Serious-ish RP", "", "rp_rivermere_t", 48, "", "darkrp");
+  gotDetails = false;
+  var steps = [
+    function () { SetStatusChanged("Retrieving server info..."); },
+    function () { SetStatusChanged("Workshop: Downloading 'RP Rivermere City'"); DownloadingFile("RP Rivermere City (100 MB)"); },
+    function () { SetStatusChanged("Workshop: Mounting addons"); DownloadingFile(""); },
+    function () { SetFilesTotal(40); SetFilesNeeded(40); SetStatusChanged("Downloading files"); },
+    function () { SetFilesNeeded(22); DownloadingFile("materials/rp_glass/icons/home.png"); },
+    function () { SetFilesNeeded(6);  DownloadingFile("models/rp_encounters/clark.mdl"); },
+    function () { SetFilesNeeded(0);  DownloadingFile(""); SetStatusChanged("Downloading Lua files"); },
+    function () { SetStatusChanged("Sending client info..."); },
+    function () { SetStatusChanged("Starting Lua..."); }
+  ];
+  var i = 0;
+  var timer = setInterval(function () {
+    if (i < steps.length) { steps[i](); i++; }
+    else {
+      clearInterval(timer);
+      setTimeout(function () { location.reload(); }, 4000);
+    }
+  }, 2200);
+}, 1500);
+</script>
+</body>
+</html>
